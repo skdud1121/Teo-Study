@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="태오 만원 챌린지" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+<title>태오의 만원 챌린지</title>
+<style>
+/*
+  Three things this page could be:
+  1. A bright yellow magnetic mission board and piggy bank in Taeo's room
+  2. A green classroom chalkboard with wooden coin trays
+  3. An explorer's treasure map with gold coin slots
+
+  Chosen: Taeo's warm sunny-yellow & coral piggy bank mission board.
+  Ground: warm butter-cream (#FFF9E6) in light mode, cozy midnight-slate (#1B2030) in dark mode.
+  Built for an 8-year-old boy on an iPad (big tap targets >= 52px, clear icons, short labels, no visual clutter).
+*/
+
+:root {
+  --bg: #FFF9E6;
+  --surface: #FFFFFF;
+  --surface-2: #FFF2CC;
+  --ink: #222634;
+  --muted: #666C7E;
+  --accent: #FF6B4A;
+  --accent-2: #FFB800;
+  --green: #18A957;
+  --green-soft: #E5F8ED;
+  --border: #F0E4BD;
+  --shadow: 0 8px 24px rgba(125, 95, 20, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171B26;
+    --surface: #222838;
+    --surface-2: #2C3347;
+    --ink: #F5F7FC;
+    --muted: #A4ACC2;
+    --accent: #FF7B5C;
+    --accent-2: #FFC933;
+    --green: #2DD175;
+    --green-soft: #1B3B2B;
+    --border: #343C54;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.45;
+}
+
+.wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 18px calc(36px + env(safe-area-inset-bottom));
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-title {
+  font-family: 'Jua', sans-serif;
+  font-size: clamp(24px, 4vw, 32px);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.date-pill {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.mom-btn {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: 'Pretendard', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s ease;
+}
+
+.mom-btn:active {
+  transform: scale(0.96);
+}
+
+/* View Switch Tabs */
+.view-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 6px;
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  margin-bottom: 18px;
+}
+
+.view-tab {
+  min-height: 48px;
+  border: none;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--muted);
+  font-family: 'Jua', sans-serif;
+  font-size: 18px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+}
+
+.view-tab:active {
+  transform: scale(0.97);
+}
+
+.view-tab.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(125, 95, 20, 0.12);
+}
+
+.view-pane[hidden] {
+  display: none;
+}
+
+/* Weekly Schedule View */
+.sched-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 680px) {
+  .sched-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .sched-grid {
+    grid-template-columns: repeat(6, 1fr);
+    align-items: stretch;
+  }
+  .sched-day.is-sunday {
+    grid-column: 1 / -1;
+  }
+  .sched-day.is-sunday .sched-events {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+.sched-day {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  padding: 14px 12px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sched-day.is-today {
+  border-color: var(--accent);
+  background: linear-gradient(165deg, var(--surface) 0%, var(--surface-2) 100%);
+}
+
+.sched-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sched-day-title {
+  font-family: 'Jua', sans-serif;
+  font-size: 20px;
+  margin: 0;
+}
+
+.sched-today-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.sched-events {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sched-event {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+}
+
+.sched-time {
+  font-family: 'JetBrains Mono', 'Pretendard', monospace;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent);
+  background: var(--surface);
+  padding: 2px 7px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.sched-ev-text {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.sched-ev-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.sched-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.sched-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.sched-note {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1.5px dashed var(--border);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+@media (min-width: 780px) {
+  .grid {
+    grid-template-columns: 380px 1fr;
+    align-items: start;
+  }
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+/* Piggy Bank Card */
+.piggy-card {
+  background: linear-gradient(155deg, var(--surface) 0%, var(--surface-2) 100%);
+}
+
+.piggy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.piggy-amount {
+  font-family: 'Jua', sans-serif;
+  font-size: clamp(34px, 5vw, 44px);
+  color: var(--accent);
+  line-height: 1.1;
+}
+
+.piggy-goal {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.progress-track {
+  margin-top: 16px;
+  height: 24px;
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+  padding: 3px;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.piggy-stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.claim-btn {
+  margin-top: 16px;
+  width: 100%;
+  min-height: 54px;
+  border: none;
+  border-radius: 16px;
+  background: var(--green);
+  color: #FFFFFF;
+  font-family: 'Jua', sans-serif;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(24, 169, 87, 0.28);
+  transition: transform 0.12s ease, opacity 0.2s ease;
+}
+
+.claim-btn:active {
+  transform: scale(0.97);
+}
+
+.claim-btn[hidden] {
+  display: none;
+}
+
+.claim-confirm {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--green-soft);
+  border: 2px solid var(--green);
+}
+
+.claim-confirm p {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-sm {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 12px;
+  border: none;
+  font-family: 'Pretendard', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-yes {
+  background: var(--green);
+  color: #fff;
+}
+
+.btn-no {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--border);
+}
+
+/* Section header */
+.sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.sec-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.week-mode-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  font-family: 'Pretendard', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.week-mode-btn:active {
+  transform: scale(0.96);
+}
+
+.week-mode-btn.one-class {
+  background: var(--surface-2);
+  border-color: var(--accent-2);
+  color: var(--ink);
+}
+
+.sec-title {
+  font-family: 'Jua', sans-serif;
+  font-size: 23px;
+  margin: 0;
+}
+
+.sec-badge {
+  font-size: 14px;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+/* Mission Item */
+.mission-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mission-item {
+  width: 100%;
+  min-height: 68px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.mission-item:active {
+  transform: scale(0.98);
+}
+
+.mission-item.done {
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+
+.m-check {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 2.5px solid var(--muted);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 18px;
+  font-weight: 900;
+  color: #fff;
+  background: transparent;
+}
+
+.mission-item.done .m-check {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.m-icon {
+  font-size: 28px;
+  flex-shrink: 0;
+}
+
+.m-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.m-name {
+  font-size: 18px;
+  font-weight: 800;
+  word-break: keep-all;
+}
+
+.mission-item.done .m-name {
+  text-decoration: line-through;
+  opacity: 0.78;
+}
+
+.m-reward {
+  font-family: 'Jua', sans-serif;
+  font-size: 18px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.mission-item.done .m-reward {
+  color: var(--green);
+}
+
+/* Mom Panel */
+.mom-panel {
+  margin-top: 18px;
+  border: 2px dashed var(--accent);
+}
+
+.mom-panel[hidden] {
+  display: none;
+}
+
+.mom-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+@media (min-width: 600px) {
+  .mom-form {
+    grid-template-columns: 110px 1fr 110px 96px;
+  }
+}
+
+.inp, .sel {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Pretendard', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.add-btn {
+  min-height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  font-family: 'Pretendard', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mom-manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.mom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.del-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #E5484D;
+  background: transparent;
+  color: #E5484D;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(20px);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 50;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="22" fill="#FFB800" />
+          <ellipse cx="24" cy="27" rx="14" ry="11" fill="#FF6B4A" />
+          <circle cx="19" cy="24" r="2" fill="#222634" />
+          <ellipse cx="26" cy="27" rx="4.5" ry="3.2" fill="#FF9E8A" />
+          <rect x="20" y="13" width="8" height="3" rx="1.5" fill="#222634" />
+        </svg>
+        <div>
+          <h1 class="brand-title">태오의 만원 챌린지</h1>
+          <div class="date-pill" id="todayLabel"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="view-tabs" role="tablist" aria-label="화면 전환">
+      <button class="view-tab active" id="tabMissions" type="button" role="tab" aria-selected="true">🎯 오늘의 미션</button>
+      <button class="view-tab" id="tabSchedule" type="button" role="tab" aria-selected="false">🗓️ 일주일 스케줄</button>
+    </div>
+
+    <div class="view-pane" id="paneMissions">
+    <div class="grid">
+      <div class="col">
+        <!-- Piggy Bank -->
+        <section class="card piggy-card">
+          <div class="piggy-head">
+            <div>
+              <div class="piggy-amount" id="balanceLabel">0원</div>
+              <div class="piggy-goal" id="goalLeftLabel">10,000원까지 10,000원 남았어요!</div>
+            </div>
+            <div style="font-size:44px; line-height:1;">🐷</div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="piggy-stats">
+            <span id="totalEarnedLabel">누적 저축: 0원</span>
+            <span id="payoutCountLabel">입금 달성: 0회</span>
+          </div>
+          <button class="claim-btn" id="claimBtn" type="button" hidden>🎉 10,000원 달성! 엄마에게 받기</button>
+          <div class="claim-confirm" id="claimConfirm" hidden>
+            <p>엄마가 태오 통장에 10,000원 보내주셨나요?</p>
+            <div class="btn-row">
+              <button class="btn-sm btn-yes" id="claimYesBtn" type="button">네, 입금 완료!</button>
+              <button class="btn-sm btn-no" id="claimNoBtn" type="button">아직이요</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Weekly Missions -->
+        <section class="card">
+          <div class="sec-head">
+            <h2 class="sec-title">📅 이번 주 미션</h2>
+            <div class="sec-head-right">
+              <button class="week-mode-btn" id="mjModeBtn" type="button">수업 주 2회</button>
+              <span class="sec-badge" id="weeklyCountBadge">0 / 0</span>
+            </div>
+          </div>
+          <div class="mission-list" id="weeklyList"></div>
+        </section>
+      </div>
+
+      <div class="col">
+        <!-- Daily Missions -->
+        <section class="card">
+          <div class="sec-head">
+            <h2 class="sec-title">☀️ 오늘의 미션</h2>
+            <span class="sec-badge" id="dailyCountBadge">0 / 0</span>
+          </div>
+          <div class="mission-list" id="dailyList"></div>
+        </section>
+      </div>
+    </div>
+    </div>
+
+    <div class="view-pane" id="paneSchedule" hidden>
+      <div class="sched-grid" id="schedGrid"></div>
+      <div class="sched-note">
+        📌 <strong>월~토 매일 루틴:</strong> 아침연산 · 비타민독해 &nbsp;|&nbsp; <strong>매일 기본:</strong> 민지샘 수학 · 엄마 수학 · 첼로 연습 · 영어 책 읽기
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const GOAL = 10000;
+
+  const DEFAULT_MISSIONS = [
+    { id: "d_math_am", type: "daily", days: [1, 2, 3, 4, 5, 6], dayLabel: "월~토", icon: "🧮", title: "아침 연산", reward: 500 },
+    { id: "d_vitamin", type: "daily", days: [1, 2, 3, 4, 5, 6], dayLabel: "월~토", icon: "📗", title: "비타민 독해", reward: 500 },
+    { id: "d_math_mj", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "🔢", title: "민지샘 수학", reward: 500 },
+    { id: "d_math_mom", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "📐", title: "엄마 수학", reward: 500 },
+    { id: "d_cello", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "🎻", title: "첼로 연습", reward: 500 },
+    { id: "d_reading", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "📖", title: "영어 책 읽기", reward: 500 },
+    { id: "d_writing", type: "daily", days: [1, 3], dayLabel: "월·수", icon: "✍️", title: "영어 라이팅 입력", reward: 500 },
+    { id: "d_hanja", type: "daily", days: [1, 2, 3, 4, 5], dayLabel: "월~금", icon: "🈳", title: "한자 공부", reward: 500 },
+    { id: "w_vocab", type: "weekly", dayLabel: "목요일 수업 전까지", icon: "🗣️", title: "화상영어 어휘 숙제", reward: 1000 },
+    { id: "w_readbook", type: "weekly", dayLabel: "토요일 수업 전까지", icon: "📘", title: "화상영어 독해서 숙제", reward: 1000 },
+    { id: "w_gromi_mwf", type: "weekly", dayLabel: "월·수·금 중 1회", icon: "🦊", title: "그로미 독서 · 미션 (1차)", reward: 1000 },
+    { id: "w_gromi_tts", type: "weekly", dayLabel: "화·목·토 중 1회", icon: "🦊", title: "그로미 독서 · 미션 (2차)", reward: 1000 },
+    { id: "w_math_wrong_1", type: "weekly", dayLabel: "1번째 수업 후", icon: "📝", title: "민지샘 수학 오답 (1차)", reward: 1000 },
+    { id: "w_math_wrong_2", type: "weekly", dayLabel: "2번째 수업 후", icon: "📝", title: "민지샘 수학 오답 (2차)", reward: 1000, optionalWhenOneClass: true }
+  ];
+
+  const WEEKLY_SCHEDULE = [
+    {
+      dow: 1,
+      name: "월요일",
+      events: [
+        { time: "12:40", title: "🔢 민지샘 수학수업" },
+        { time: "15:30", title: "🎻 첼로" },
+        { time: "16:30", title: "✍️ 영어 writing" },
+        { time: "17:30", title: "🏊 수영 셔틀탑승" }
+      ],
+      tags: ["🧮 아침연산", "📗 비타민독해"]
+    },
+    {
+      dow: 2,
+      name: "화요일",
+      events: [
+        { time: "연습", title: "🎻 첼로연습" },
+        { time: "14:30", title: "🗣️ 캠블리 Tom" },
+        { time: "16:00", title: "🥊 복싱" },
+        { time: "20:00", title: "🦊 그로미 + 미션" },
+        { time: "20:45", title: "📘 Wordly Wise 복습" }
+      ],
+      tags: ["🧮 아침연산", "📗 비타민독해"]
+    },
+    {
+      dow: 3,
+      name: "수요일",
+      events: [
+        { time: "13:20", title: "🎻 첼로" },
+        { time: "14:20", title: "📚 책통" },
+        { time: "17:30", title: "✍️ 영어 Writing" },
+        { time: "18:30", title: "🏂 보드 출발" }
+      ],
+      tags: ["🧮 아침연산", "📗 비타민독해"]
+    },
+    {
+      dow: 4,
+      name: "목요일",
+      events: [
+        { time: "13:30", title: "🎻 첼로", sub: "이번 주만" },
+        { time: "16:00", title: "🥊 복싱" },
+        { time: "19:55", title: "📘 Wordly Wise" }
+      ],
+      tags: ["🧮 아침연산", "📗 비타민독해"]
+    },
+    {
+      dow: 5,
+      name: "금요일",
+      events: [
+        { time: "방학", title: "❄️ 겨울방학" },
+        { time: "연습", title: "🎻 첼로연습" },
+        { time: "20:00", title: "🦊 그로미 + 미션" }
+      ],
+      tags: ["🧮 아침연산", "📗 비타민독해"]
+    },
+    {
+      dow: 6,
+      name: "토요일",
+      events: [
+        { time: "연습", title: "🎻 첼로연습" },
+        { time: "08:00", title: "🧱 Bricks 300" },
+        { time: "08:40", title: "🏫 센터수업 출발" }
+      ],
+      tags: ["🧮 아침연산", "📗 비타민독해"]
+    },
+    {
+      dow: 0,
+      name: "일요일",
+      events: [
+        { time: "09:00", title: "🗣️ 캠블리 Steph" },
+        { time: "연습", title: "🎻 첼로연습" },
+        { time: "정산", title: "🐷 주간 정산 & 자유 독서" }
+      ],
+      tags: ["🔢 민지샘수학", "📐 엄마수학", "📖 영어독서"]
+    }
+  ];
+
+  function getActiveTab() {
+    return sessionStorage.getItem("taeo_active_tab") === "schedule" ? "schedule" : "missions";
+  }
+
+  function setActiveTab(tab) {
+    sessionStorage.setItem("taeo_active_tab", tab);
+    const isSched = tab === "schedule";
+    document.getElementById("paneMissions").hidden = isSched;
+    document.getElementById("paneSchedule").hidden = !isSched;
+    const tM = document.getElementById("tabMissions");
+    const tS = document.getElementById("tabSchedule");
+    tM.classList.toggle("active", !isSched);
+    tS.classList.toggle("active", isSched);
+    tM.setAttribute("aria-selected", String(!isSched));
+    tS.setAttribute("aria-selected", String(isSched));
+  }
+
+  function renderSchedule() {
+    const todayDow = new Date().getDay();
+    const grid = document.getElementById("schedGrid");
+    grid.innerHTML = "";
+    WEEKLY_SCHEDULE.forEach(day => {
+      const isToday = day.dow === todayDow;
+      const card = document.createElement("section");
+      card.className = `sched-day${isToday ? " is-today" : ""}${day.dow === 0 ? " is-sunday" : ""}`;
+      const evHtml = day.events.map(ev => `
+        <div class="sched-event">
+          <span class="sched-time">${ev.time}</span>
+          <div>
+            <div class="sched-ev-text">${ev.title}</div>
+            ${ev.sub ? `<div class="sched-ev-sub">${ev.sub}</div>` : ""}
+          </div>
+        </div>
+      `).join("");
+      const tagsHtml = day.tags.map(t => `<span class="sched-tag">${t}</span>`).join("");
+      card.innerHTML = `
+        <div class="sched-day-head">
+          <h3 class="sched-day-title">${day.name}</h3>
+          ${isToday ? '<span class="sched-today-badge">오늘</span>' : ""}
+        </div>
+        <div class="sched-events">${evHtml}</div>
+        <div class="sched-tags">${tagsHtml}</div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function getTodayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function getWeekKey() {
+    const d = new Date();
+    const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = tmp.getUTCDay() || 7;
+    tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+    return `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+  }
+
+  function formatKoreanDate() {
+    const d = new Date();
+    const days = ["일", "월", "화", "수", "목", "금", "토"];
+    return `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
+  }
+
+  function loadMissions() {
+    const raw = localStorage.getItem("taeo_missions_v5");
+    if (!raw) return DEFAULT_MISSIONS;
+    try { return JSON.parse(raw); } catch { return DEFAULT_MISSIONS; }
+  }
+
+  function saveMissions(list) {
+    localStorage.setItem("taeo_missions_v5", JSON.stringify(list));
+  }
+
+  function getInt(key, fallback = 0) {
+    const v = localStorage.getItem(key);
+    const n = parseInt(v, 10);
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  function isDone(periodKey, id) {
+    return localStorage.getItem(`done_${periodKey}_${id}`) === "1";
+  }
+
+  function setDone(periodKey, id, val) {
+    if (val) localStorage.setItem(`done_${periodKey}_${id}`, "1");
+    else localStorage.removeItem(`done_${periodKey}_${id}`);
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+
+  function toggleMission(m) {
+    const pKey = m.type === "daily" ? `d_${getTodayKey()}` : `w_${getWeekKey()}`;
+    const wasDone = isDone(pKey, m.id);
+    let balance = getInt("taeo_balance", 0);
+    if (wasDone) {
+      setDone(pKey, m.id, false);
+      balance = Math.max(0, balance - m.reward);
+      showToast(`체크 취소 (${m.reward.toLocaleString()}원)`);
+    } else {
+      setDone(pKey, m.id, true);
+      balance += m.reward;
+      showToast(`멋져요! +${m.reward.toLocaleString()}원 적립 🎉`);
+    }
+    localStorage.setItem("taeo_balance", String(balance));
+    render();
+  }
+
+  function isOneClassWeek() {
+    return localStorage.getItem(`mj_one_class_${getWeekKey()}`) === "1";
+  }
+
+  function toggleOneClassWeek() {
+    const wKey = getWeekKey();
+    const next = !isOneClassWeek();
+    if (next) {
+      if (isDone(`w_${wKey}`, "w_math_wrong_2")) {
+        showToast("2차 오답 체크를 먼저 해제해 주세요");
+        return;
+      }
+      localStorage.setItem(`mj_one_class_${wKey}`, "1");
+      showToast("이번 주는 민지샘 1회로 바꿨어요");
+    } else {
+      localStorage.removeItem(`mj_one_class_${wKey}`);
+      showToast("이번 주는 민지샘 2회로 바꿨어요");
+    }
+    render();
+  }
+
+  function render() {
+    document.getElementById("todayLabel").textContent = formatKoreanDate();
+
+    const todayDow = new Date().getDay();
+    const missions = loadMissions();
+    const oneClass = isOneClassWeek();
+    const dailyMissions = missions.filter(m => m.type === "daily" && (!m.days || m.days.includes(todayDow)));
+    const weeklyMissions = missions.filter(m => m.type === "weekly" && !(oneClass && m.optionalWhenOneClass));
+
+    const mjBtn = document.getElementById("mjModeBtn");
+    mjBtn.textContent = oneClass ? "이번 주 1회" : "이번 주 2회";
+    mjBtn.classList.toggle("one-class", oneClass);
+
+    const dKey = `d_${getTodayKey()}`;
+    const wKey = `w_${getWeekKey()}`;
+
+    const dailyListEl = document.getElementById("dailyList");
+    const weeklyListEl = document.getElementById("weeklyList");
+    dailyListEl.innerHTML = "";
+    weeklyListEl.innerHTML = "";
+
+    let dDoneCount = 0;
+    dailyMissions.forEach(m => {
+      const done = isDone(dKey, m.id);
+      if (done) dDoneCount++;
+      dailyListEl.appendChild(makeMissionBtn(m, done));
+    });
+
+    let wDoneCount = 0;
+    weeklyMissions.forEach(m => {
+      const done = isDone(wKey, m.id);
+      if (done) wDoneCount++;
+      weeklyListEl.appendChild(makeMissionBtn(m, done));
+    });
+
+    document.getElementById("dailyCountBadge").textContent = `${dDoneCount} / ${dailyMissions.length}`;
+    document.getElementById("weeklyCountBadge").textContent = `${wDoneCount} / ${weeklyMissions.length}`;
+
+    const balance = getInt("taeo_balance", 0);
+    const totalEarned = getInt("taeo_total_earned", 0);
+    const payouts = getInt("taeo_payout_count", 0);
+
+    document.getElementById("balanceLabel").textContent = `${balance.toLocaleString()}원`;
+    const left = Math.max(0, GOAL - balance);
+    document.getElementById("goalLeftLabel").textContent =
+      left === 0 ? "와! 10,000원을 다 모았어요!" : `10,000원까지 ${left.toLocaleString()}원 남았어요!`;
+
+    const pct = Math.min(100, Math.round((balance / GOAL) * 100));
+    document.getElementById("progressFill").style.width = `${pct}%`;
+
+    document.getElementById("totalEarnedLabel").textContent = `누적 저축: ${totalEarned.toLocaleString()}원`;
+    document.getElementById("payoutCountLabel").textContent = `입금 달성: ${payouts}회`;
+
+    const claimBtn = document.getElementById("claimBtn");
+    claimBtn.hidden = balance < GOAL;
+    if (balance < GOAL) document.getElementById("claimConfirm").hidden = true;
+  }
+
+  function makeMissionBtn(m, done) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `mission-item${done ? " done" : ""}`;
+    const subTag = m.dayLabel ? `<div style="font-size:13px; color:var(--muted); font-weight:700; margin-top:2px;">${m.dayLabel}</div>` : "";
+    btn.innerHTML = `
+      <span class="m-check">${done ? "✓" : ""}</span>
+      <span class="m-icon">${m.icon || "⭐"}</span>
+      <span class="m-body">
+        <div class="m-name">${m.title}</div>
+        ${subTag}
+      </span>
+      <span class="m-reward">+${m.reward.toLocaleString()}원</span>
+    `;
+    btn.onclick = () => toggleMission(m);
+    return btn;
+  }
+
+  document.getElementById("mjModeBtn").onclick = toggleOneClassWeek;
+
+  document.getElementById("claimBtn").onclick = () => {
+    document.getElementById("claimConfirm").hidden = false;
+  };
+
+  document.getElementById("claimNoBtn").onclick = () => {
+    document.getElementById("claimConfirm").hidden = true;
+  };
+
+  document.getElementById("claimYesBtn").onclick = () => {
+    const balance = getInt("taeo_balance", 0);
+    if (balance < GOAL) return;
+    const total = getInt("taeo_total_earned", 0) + GOAL;
+    const count = getInt("taeo_payout_count", 0) + 1;
+    localStorage.setItem("taeo_balance", String(balance - GOAL));
+    localStorage.setItem("taeo_total_earned", String(total));
+    localStorage.setItem("taeo_payout_count", String(count));
+    document.getElementById("claimConfirm").hidden = true;
+    showToast("축하해요! 10,000원 입금 기록 완료! 🥳");
+    render();
+  };
+
+  document.getElementById("tabMissions").onclick = () => setActiveTab("missions");
+  document.getElementById("tabSchedule").onclick = () => setActiveTab("schedule");
+
+  setActiveTab(getActiveTab());
+  renderSchedule();
+  render();
+})();
+</script>
+</body>
+</html>
