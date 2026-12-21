@@ -804,8 +804,8 @@ html, body {
     { id: "d_cello", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "🎻", title: "첼로 연습", reward: 500 },
     { id: "d_reading", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "📖", title: "영어 책 읽기", reward: 500 },
     { id: "d_writing", type: "daily", days: [1, 3], dayLabel: "월·수", icon: "✍️", title: "영어 라이팅 입력", reward: 500 },
-    { id: "d_hanja", type: "daily", days: [1, 2, 3, 4, 5], dayLabel: "월~금", icon: "🈳", title: "한자 공부", reward: 500 },
-    { id: "d_history", type: "daily", days: [1, 2, 3, 4, 5], dayLabel: "월~금", icon: "🏯", title: "한국사 공부", reward: 500 },
+    { id: "d_hanja", type: "daily", days: [1, 2, 3, 4], dayLabel: "월~목", icon: "🈳", title: "한자 공부", reward: 500 },
+    { id: "d_history", type: "daily", days: [1, 2, 3, 4], dayLabel: "월~목", icon: "🏯", title: "한국사 공부", reward: 500 },
     { id: "w_vocab", type: "weekly", dayLabel: "목요일 수업 전까지", icon: "🗣️", title: "화상영어 어휘 숙제", reward: 1000 },
     { id: "w_readbook", type: "weekly", dayLabel: "토요일 수업 전까지", icon: "📘", title: "화상영어 독해서 숙제", reward: 1000 },
     { id: "w_gromi_mwf", type: "weekly", dayLabel: "월·수·금 중 1회", icon: "🦊", title: "그로미 독서 · 미션 (1차)", reward: 1000 },
@@ -1001,6 +1001,20 @@ html, body {
     return `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
   }
 
+  // 기본 할일 중 요일이 바뀐 항목(한자·한국사 공부: 월~금 → 월~목).
+  // 이미 taeo_missions_v5에 저장된 항목에도 읽을 때 새 요일을 반영한다.
+  const UPDATED_DEFAULT_SCHEDULE = {
+    d_hanja: { days: [1, 2, 3, 4], dayLabel: "월~목" },
+    d_history: { days: [1, 2, 3, 4], dayLabel: "월~목" }
+  };
+
+  function applyUpdatedDefaultSchedule(list) {
+    return list.map(m => {
+      const upd = m && UPDATED_DEFAULT_SCHEDULE[m.id];
+      return upd ? Object.assign({}, m, { days: upd.days.slice(), dayLabel: upd.dayLabel }) : m;
+    });
+  }
+
   function loadMissions() {
     const raw = localStorage.getItem("taeo_missions_v5");
     if (!raw) return DEFAULT_MISSIONS;
@@ -1009,7 +1023,8 @@ html, body {
       if (!Array.isArray(saved)) return DEFAULT_MISSIONS;
       const savedIds = new Set(saved.map(m => m && m.id));
       const missingDefaults = DEFAULT_MISSIONS.filter(m => !savedIds.has(m.id));
-      return missingDefaults.length ? saved.concat(missingDefaults) : saved;
+      const merged = missingDefaults.length ? saved.concat(missingDefaults) : saved;
+      return applyUpdatedDefaultSchedule(merged);
     } catch { return DEFAULT_MISSIONS; }
   }
 
