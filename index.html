@@ -792,6 +792,9 @@ html, body {
   // 민지샘 수학수업 12월 휴강 기간 (2026-12-21 ~ 2026-12-31)
   const MJ_BREAK_START = "2026-12-21";
   const MJ_BREAK_END = "2026-12-31";
+  // 이번 주(2026-12-21 ~ 2026-12-27)만 목요일 19:00에 따로 잡힌 민지샘 수학수업
+  const MJ_ONE_OFF_START = "2026-12-21";
+  const MJ_ONE_OFF_END = "2026-12-27";
 
   const DEFAULT_MISSIONS = [
     { id: "d_math_am", type: "daily", days: [1, 2, 3, 4, 5, 6], dayLabel: "월~토", icon: "🧮", title: "아침 연산", reward: 500 },
@@ -851,6 +854,7 @@ html, body {
       events: [
         { time: "13:30", title: "🎻 첼로", sub: "이번 주만" },
         { time: "16:00", title: "🥊 복싱" },
+        { time: "19:00", title: "🔢 민지샘 수학수업", sub: "이번 주만", oneOff: true },
         { time: "19:55", title: "📘 Wordly Wise" }
       ],
       tags: ["🧮 아침연산", "📗 비타민독해"]
@@ -906,14 +910,16 @@ html, body {
 
   function renderSchedule() {
     const todayDow = new Date().getDay();
-    const mjClassOff = isMjBreakDate(getTodayKey());
+    const todayKey = getTodayKey();
+    const mjClassOff = isMjBreakDate(todayKey);
+    const showMjOneOff = isMjOneOffDate(todayKey);
     const grid = document.getElementById("schedGrid");
     grid.innerHTML = "";
     WEEKLY_SCHEDULE.forEach(day => {
       const isToday = day.dow === todayDow;
       const card = document.createElement("section");
       card.className = `sched-day${isToday ? " is-today" : ""}${day.dow === 0 ? " is-sunday" : ""}`;
-      const evHtml = day.events.map(ev => {
+      const evHtml = day.events.filter(ev => !ev.oneOff || showMjOneOff).map(ev => {
         const isOff = Boolean(ev.mjClass && mjClassOff);
         const subText = isOff ? "12월 휴강" : ev.sub;
         return `
@@ -967,6 +973,15 @@ html, body {
 
   function isMjBreakDate(dateKey) {
     return dateKey >= MJ_BREAK_START && dateKey <= MJ_BREAK_END;
+  }
+
+  function isMjOneOffDate(dateKey) {
+    return dateKey >= MJ_ONE_OFF_START && dateKey <= MJ_ONE_OFF_END;
+  }
+
+  // 2026-12-21~27이 걸친 주(ISO 2026-W52)는 목요일 보충수업 1회만 있다
+  function isMjOneOffWeek(weekKey) {
+    return weekKey === getWeekKeyForDate(parseDateKey(MJ_ONE_OFF_START));
   }
 
   // 2026-12-21~31 기간에 걸치는 주(ISO 주차 2026-W52, 2026-W53)는 민지샘 수학수업 휴강 주간
@@ -1037,12 +1052,14 @@ html, body {
   }
 
   // 민지샘 수업 횟수 모드: "2"(주 2회) / "1"(주 1회) / "0"(휴강, 0회)
-  // 휴강 기간에 걸친 주는 따로 저장값이 없으면 휴강("0")이 기본값이다.
+  // 2026-W52(12/21~27)는 목요일 보충수업 1회만 있어 "1"이 기본값,
+  // 휴강 기간에 걸친 다른 주(2026-W53)는 따로 저장값이 없으면 휴강("0")이 기본값이다.
   function getMjMode() {
     const wKey = getWeekKey();
     const saved = localStorage.getItem(`mj_mode_${wKey}`);
     if (saved === "2" || saved === "1" || saved === "0") return saved;
     if (localStorage.getItem(`mj_one_class_${wKey}`) === "1") return "1";
+    if (isMjOneOffWeek(wKey)) return "1";
     return getMjBreakWeekKeys().has(wKey) ? "0" : "2";
   }
 
