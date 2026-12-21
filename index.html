@@ -259,6 +259,26 @@ html, body {
   margin-top: 1px;
 }
 
+.sched-event.is-off {
+  background: transparent;
+  border-style: dashed;
+}
+
+.sched-event.is-off .sched-time,
+.sched-event.is-off .sched-ev-text {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.sched-event.is-off .sched-ev-sub {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 800;
+}
+
 .sched-tags {
   display: flex;
   flex-wrap: wrap;
@@ -469,6 +489,13 @@ html, body {
 .week-mode-btn.one-class {
   background: var(--surface-2);
   border-color: var(--accent-2);
+  color: var(--ink);
+}
+
+.week-mode-btn.zero-class {
+  background: var(--surface-2);
+  border-color: var(--accent-2);
+  border-style: dashed;
   color: var(--ink);
 }
 
@@ -727,7 +754,7 @@ html, body {
           <div class="sec-head">
             <h2 class="sec-title">📅 이번 주 미션</h2>
             <div class="sec-head-right">
-              <button class="week-mode-btn" id="mjModeBtn" type="button">수업 주 2회</button>
+              <button class="week-mode-btn" id="mjModeBtn" type="button">이번 주 2회</button>
               <span class="sec-badge" id="weeklyCountBadge">0 / 0</span>
             </div>
           </div>
@@ -762,6 +789,10 @@ html, body {
 (() => {
   const GOAL = 10000;
 
+  // 민지샘 수학수업 12월 휴강 기간 (2026-12-21 ~ 2026-12-31)
+  const MJ_BREAK_START = "2026-12-21";
+  const MJ_BREAK_END = "2026-12-31";
+
   const DEFAULT_MISSIONS = [
     { id: "d_math_am", type: "daily", days: [1, 2, 3, 4, 5, 6], dayLabel: "월~토", icon: "🧮", title: "아침 연산", reward: 500 },
     { id: "d_vitamin", type: "daily", days: [1, 2, 3, 4, 5, 6], dayLabel: "월~토", icon: "📗", title: "비타민 독해", reward: 500 },
@@ -775,8 +806,8 @@ html, body {
     { id: "w_readbook", type: "weekly", dayLabel: "토요일 수업 전까지", icon: "📘", title: "화상영어 독해서 숙제", reward: 1000 },
     { id: "w_gromi_mwf", type: "weekly", dayLabel: "월·수·금 중 1회", icon: "🦊", title: "그로미 독서 · 미션 (1차)", reward: 1000 },
     { id: "w_gromi_tts", type: "weekly", dayLabel: "화·목·토 중 1회", icon: "🦊", title: "그로미 독서 · 미션 (2차)", reward: 1000 },
-    { id: "w_math_wrong_1", type: "weekly", dayLabel: "1번째 수업 후", icon: "📝", title: "민지샘 수학 오답 (1차)", reward: 1000 },
-    { id: "w_math_wrong_2", type: "weekly", dayLabel: "2번째 수업 후", icon: "📝", title: "민지샘 수학 오답 (2차)", reward: 1000, optionalWhenOneClass: true }
+    { id: "w_math_wrong_1", type: "weekly", dayLabel: "1번째 수업 후", icon: "📝", title: "민지샘 수학 오답 (1차)", reward: 1000, optionalWhenZeroClass: true },
+    { id: "w_math_wrong_2", type: "weekly", dayLabel: "2번째 수업 후", icon: "📝", title: "민지샘 수학 오답 (2차)", reward: 1000, optionalWhenOneClass: true, optionalWhenZeroClass: true }
   ];
 
   const WEEKLY_SCHEDULE = [
@@ -784,7 +815,7 @@ html, body {
       dow: 1,
       name: "월요일",
       events: [
-        { time: "12:40", title: "🔢 민지샘 수학수업" },
+        { time: "12:40", title: "🔢 민지샘 수학수업", mjClass: true },
         { time: "15:30", title: "🎻 첼로" },
         { time: "16:30", title: "✍️ 영어 writing" },
         { time: "17:30", title: "🏊 수영 셔틀탑승" }
@@ -875,21 +906,26 @@ html, body {
 
   function renderSchedule() {
     const todayDow = new Date().getDay();
+    const mjClassOff = isMjBreakDate(getTodayKey());
     const grid = document.getElementById("schedGrid");
     grid.innerHTML = "";
     WEEKLY_SCHEDULE.forEach(day => {
       const isToday = day.dow === todayDow;
       const card = document.createElement("section");
       card.className = `sched-day${isToday ? " is-today" : ""}${day.dow === 0 ? " is-sunday" : ""}`;
-      const evHtml = day.events.map(ev => `
-        <div class="sched-event">
+      const evHtml = day.events.map(ev => {
+        const isOff = Boolean(ev.mjClass && mjClassOff);
+        const subText = isOff ? "12월 휴강" : ev.sub;
+        return `
+        <div class="sched-event${isOff ? " is-off" : ""}">
           <span class="sched-time">${ev.time}</span>
           <div>
             <div class="sched-ev-text">${ev.title}</div>
-            ${ev.sub ? `<div class="sched-ev-sub">${ev.sub}</div>` : ""}
+            ${subText ? `<div class="sched-ev-sub">${subText}</div>` : ""}
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
       const tagsHtml = day.tags.map(t => `<span class="sched-tag">${t}</span>`).join("");
       card.innerHTML = `
         <div class="sched-day-head">
@@ -911,14 +947,36 @@ html, body {
     return `${y}-${m}-${day}`;
   }
 
-  function getWeekKey() {
-    const d = new Date();
+  function getWeekKeyForDate(d) {
     const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
     const dayNum = tmp.getUTCDay() || 7;
     tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
     const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
     const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
     return `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+  }
+
+  function getWeekKey() {
+    return getWeekKeyForDate(new Date());
+  }
+
+  function parseDateKey(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function isMjBreakDate(dateKey) {
+    return dateKey >= MJ_BREAK_START && dateKey <= MJ_BREAK_END;
+  }
+
+  // 2026-12-21~31 기간에 걸치는 주(ISO 주차 2026-W52, 2026-W53)는 민지샘 수학수업 휴강 주간
+  function getMjBreakWeekKeys() {
+    const keys = new Set();
+    const end = parseDateKey(MJ_BREAK_END);
+    for (const d = parseDateKey(MJ_BREAK_START); d <= end; d.setDate(d.getDate() + 1)) {
+      keys.add(getWeekKeyForDate(d));
+    }
+    return keys;
   }
 
   function formatKoreanDate() {
@@ -978,24 +1036,32 @@ html, body {
     render();
   }
 
-  function isOneClassWeek() {
-    return localStorage.getItem(`mj_one_class_${getWeekKey()}`) === "1";
+  // 민지샘 수업 횟수 모드: "2"(주 2회) / "1"(주 1회) / "0"(휴강, 0회)
+  // 휴강 기간에 걸친 주는 따로 저장값이 없으면 휴강("0")이 기본값이다.
+  function getMjMode() {
+    const wKey = getWeekKey();
+    const saved = localStorage.getItem(`mj_mode_${wKey}`);
+    if (saved === "2" || saved === "1" || saved === "0") return saved;
+    if (localStorage.getItem(`mj_one_class_${wKey}`) === "1") return "1";
+    return getMjBreakWeekKeys().has(wKey) ? "0" : "2";
   }
 
-  function toggleOneClassWeek() {
+  function cycleMjMode() {
     const wKey = getWeekKey();
-    const next = !isOneClassWeek();
-    if (next) {
-      if (isDone(`w_${wKey}`, "w_math_wrong_2")) {
-        showToast("2차 오답 체크를 먼저 해제해 주세요");
-        return;
-      }
-      localStorage.setItem(`mj_one_class_${wKey}`, "1");
-      showToast("이번 주는 민지샘 1회로 바꿨어요");
-    } else {
-      localStorage.removeItem(`mj_one_class_${wKey}`);
-      showToast("이번 주는 민지샘 2회로 바꿨어요");
+    const cur = getMjMode();
+    const next = cur === "2" ? "1" : cur === "1" ? "0" : "2";
+    const blockedIds = next === "1" ? ["w_math_wrong_2"] : next === "0" ? ["w_math_wrong_1", "w_math_wrong_2"] : [];
+    const blocked = blockedIds.find(id => isDone(`w_${wKey}`, id));
+    if (blocked) {
+      const which = blocked === "w_math_wrong_1" ? "1차" : "2차";
+      showToast(`${which} 오답 체크를 먼저 해제해 주세요`);
+      return;
     }
+    localStorage.setItem(`mj_mode_${wKey}`, next);
+    localStorage.removeItem(`mj_one_class_${wKey}`);
+    if (next === "2") showToast("이번 주는 민지샘 2회로 바꿨어요");
+    else if (next === "1") showToast("이번 주는 민지샘 1회로 바꿨어요");
+    else showToast("이번 주는 민지샘 휴강(0회)으로 바꿨어요");
     render();
   }
 
@@ -1004,13 +1070,20 @@ html, body {
 
     const todayDow = new Date().getDay();
     const missions = loadMissions();
-    const oneClass = isOneClassWeek();
+    const mjMode = getMjMode();
     const dailyMissions = missions.filter(m => m.type === "daily" && (!m.days || m.days.includes(todayDow)));
-    const weeklyMissions = missions.filter(m => m.type === "weekly" && !(oneClass && m.optionalWhenOneClass));
+    const weeklyMissions = missions.filter(m => {
+      if (m.type !== "weekly") return false;
+      if (mjMode === "1" && m.optionalWhenOneClass) return false;
+      if (mjMode === "0" && (m.optionalWhenZeroClass || m.id.startsWith("w_math_wrong_"))) return false;
+      return true;
+    });
 
     const mjBtn = document.getElementById("mjModeBtn");
-    mjBtn.textContent = oneClass ? "이번 주 1회" : "이번 주 2회";
-    mjBtn.classList.toggle("one-class", oneClass);
+    mjBtn.textContent = mjMode === "2" ? "이번 주 2회" : mjMode === "1" ? "이번 주 1회" : "이번 주 휴강";
+    mjBtn.classList.toggle("one-class", mjMode === "1");
+    mjBtn.classList.toggle("zero-class", mjMode === "0");
+    mjBtn.setAttribute("aria-label", "민지샘 수학수업 횟수: " + mjBtn.textContent + " (눌러서 바꾸기)");
 
     const dKey = `d_${getTodayKey()}`;
     const wKey = `w_${getWeekKey()}`;
@@ -1075,7 +1148,7 @@ html, body {
     return btn;
   }
 
-  document.getElementById("mjModeBtn").onclick = toggleOneClassWeek;
+  document.getElementById("mjModeBtn").onclick = cycleMjMode;
 
   document.getElementById("claimBtn").onclick = () => {
     document.getElementById("claimConfirm").hidden = false;
