@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="태오 만원 챌린지" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap" />
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
 <title>태오의 만원 챌린지</title>
 <style>
 /*
@@ -797,21 +794,21 @@ html, body {
   const MJ_ONE_OFF_END = "2026-12-27";
 
   const DEFAULT_MISSIONS = [
-    { id: "d_math_am", type: "daily", days: [1, 2, 3, 4, 5, 6], dayLabel: "월~토", icon: "🧮", title: "아침 연산", reward: 500 },
-    { id: "d_vitamin", type: "daily", days: [1, 2, 3, 4, 5, 6], dayLabel: "월~토", icon: "📗", title: "비타민 독해", reward: 500 },
-    { id: "d_math_mj", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "🔢", title: "민지샘 수학", reward: 500 },
-    { id: "d_math_mom", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "📐", title: "엄마 수학", reward: 500 },
-    { id: "d_cello", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "🎻", title: "첼로 연습", reward: 500 },
-    { id: "d_reading", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "📖", title: "영어 책 읽기", reward: 500 },
-    { id: "d_writing", type: "daily", days: [1, 3], dayLabel: "월·수", icon: "✍️", title: "영어 라이팅 입력", reward: 500 },
-    { id: "d_hanja", type: "daily", days: [1, 2, 3, 4], dayLabel: "월~목", icon: "🈳", title: "한자 공부", reward: 500 },
-    { id: "d_history", type: "daily", days: [1, 2, 3, 4], dayLabel: "월~목", icon: "🏯", title: "한국사 공부", reward: 500 },
-    { id: "w_vocab", type: "weekly", dayLabel: "목요일 수업 전까지", icon: "🗣️", title: "화상영어 어휘 숙제", reward: 1000 },
-    { id: "w_readbook", type: "weekly", dayLabel: "토요일 수업 전까지", icon: "📘", title: "화상영어 독해서 숙제", reward: 1000 },
-    { id: "w_gromi_mwf", type: "weekly", dayLabel: "월·수·금 중 1회", icon: "🦊", title: "그로미 독서 · 미션 (1차)", reward: 1000 },
-    { id: "w_gromi_tts", type: "weekly", dayLabel: "화·목·토 중 1회", icon: "🦊", title: "그로미 독서 · 미션 (2차)", reward: 1000 },
-    { id: "w_math_wrong_1", type: "weekly", dayLabel: "1번째 수업 후", icon: "📝", title: "민지샘 수학 오답 (1차)", reward: 1000, optionalWhenZeroClass: true },
-    { id: "w_math_wrong_2", type: "weekly", dayLabel: "2번째 수업 후", icon: "📝", title: "민지샘 수학 오답 (2차)", reward: 1000, optionalWhenOneClass: true, optionalWhenZeroClass: true }
+    { id: "d_math_am", type: "daily", days: [1, 2, 3, 4, 5, 6], dayLabel: "월~토", icon: "🧮", title: "아침 연산", reward: 300 },
+    { id: "d_vitamin", type: "daily", days: [1, 2, 3, 4, 5, 6], dayLabel: "월~토", icon: "📗", title: "비타민 독해", reward: 300 },
+    { id: "d_math_mj", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "🔢", title: "민지샘 수학", reward: 300 },
+    { id: "d_math_mom", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "📐", title: "엄마 수학", reward: 300 },
+    { id: "d_cello", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "🎻", title: "첼로 연습", reward: 300 },
+    { id: "d_reading", type: "daily", days: [0, 1, 2, 3, 4, 5, 6], dayLabel: "매일", icon: "📖", title: "영어 책 읽기", reward: 300 },
+    { id: "d_writing", type: "daily", days: [1, 3], dayLabel: "월·수", icon: "✍️", title: "영어 라이팅 입력", reward: 300 },
+    { id: "d_hanja", type: "daily", days: [1, 2, 3, 4], dayLabel: "월~목", icon: "🈳", title: "한자 공부", reward: 300 },
+    { id: "d_history", type: "daily", days: [1, 2, 3, 4], dayLabel: "월~목", icon: "🏯", title: "한국사 공부", reward: 300 },
+    { id: "w_vocab", type: "weekly", dayLabel: "목요일 수업 전까지", icon: "🗣️", title: "화상영어 어휘 숙제", reward: 500 },
+    { id: "w_readbook", type: "weekly", dayLabel: "토요일 수업 전까지", icon: "📘", title: "화상영어 독해서 숙제", reward: 500 },
+    { id: "w_gromi_mwf", type: "weekly", dayLabel: "월·수·금 중 1회", icon: "🦊", title: "그로미 독서 · 미션 (1차)", reward: 500 },
+    { id: "w_gromi_tts", type: "weekly", dayLabel: "화·목·토 중 1회", icon: "🦊", title: "그로미 독서 · 미션 (2차)", reward: 500 },
+    { id: "w_math_wrong_1", type: "weekly", dayLabel: "1번째 수업 후", icon: "📝", title: "민지샘 수학 오답 (1차)", reward: 500, optionalWhenZeroClass: true },
+    { id: "w_math_wrong_2", type: "weekly", dayLabel: "2번째 수업 후", icon: "📝", title: "민지샘 수학 오답 (2차)", reward: 500, optionalWhenOneClass: true, optionalWhenZeroClass: true }
   ];
 
   const WEEKLY_SCHEDULE = [
@@ -1023,7 +1020,19 @@ html, body {
       if (!Array.isArray(saved)) return DEFAULT_MISSIONS;
       const savedIds = new Set(saved.map(m => m && m.id));
       const missingDefaults = DEFAULT_MISSIONS.filter(m => !savedIds.has(m.id));
-      const merged = missingDefaults.length ? saved.concat(missingDefaults) : saved;
+      let merged = missingDefaults.length ? saved.concat(missingDefaults) : saved;
+      if (!localStorage.getItem("taeo_reward_v2_done")) {
+        const defaultIds = new Set(DEFAULT_MISSIONS.map(m => m.id));
+        merged = merged.map(m => {
+          if (!m) return m;
+          if (defaultIds.has(m.id) || (m.type === "daily" && m.reward === 500) || (m.type === "weekly" && m.reward === 1000)) {
+            return Object.assign({}, m, { reward: m.type === "daily" ? 300 : 500 });
+          }
+          return m;
+        });
+        saveMissions(merged);
+        localStorage.setItem("taeo_reward_v2_done", "1");
+      }
       return applyUpdatedDefaultSchedule(merged);
     } catch { return DEFAULT_MISSIONS; }
   }
