@@ -590,8 +590,46 @@ html, body {
   flex-shrink: 0;
 }
 
+.m-reward.zero {
+  font-family: 'Pretendard', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+
 .mission-item.done .m-reward {
   color: var(--green);
+}
+
+.mission-item.done .m-reward.zero {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.m-sub {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.overdue-card {
+  border-style: dashed;
+}
+
+.overdue-card[hidden] {
+  display: none;
+}
+
+.overdue-note {
+  margin: -4px 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 /* Mom Panel */
@@ -768,6 +806,16 @@ html, body {
           </div>
           <div class="mission-list" id="dailyList"></div>
         </section>
+
+        <!-- Missed Daily Missions (this week Mon ~ yesterday, 0 won) -->
+        <section class="card overdue-card" id="overdueCard" hidden>
+          <div class="sec-head">
+            <h2 class="sec-title">📌 밀린 할 일</h2>
+            <span class="sec-badge" id="overdueCountBadge">0개</span>
+          </div>
+          <p class="overdue-note">이번 주 지난 날에 못 한 일이에요. 체크해도 돈은 적립되지 않아요.</p>
+          <div class="mission-list" id="overdueList"></div>
+        </section>
       </div>
     </div>
     </div>
@@ -810,6 +858,15 @@ html, body {
     { id: "w_math_wrong_1", type: "weekly", dayLabel: "1번째 수업 후", icon: "📝", title: "민지샘 수학 오답 (1차)", reward: 500, optionalWhenZeroClass: true },
     { id: "w_math_wrong_2", type: "weekly", dayLabel: "2번째 수업 후", icon: "📝", title: "민지샘 수학 오답 (2차)", reward: 500, optionalWhenOneClass: true, optionalWhenZeroClass: true }
   ];
+
+  // 주간 미션 마감 요일 (월=1 ... 일=7). 마감 요일이 지나면 '기한 지남'으로 0원 적립.
+  // (w_math_wrong_1, w_math_wrong_2는 수업 후 오답이라 주간 내내 정상 적립)
+  const WEEKLY_DEADLINES = {
+    w_vocab: 4,      // 목요일 수업 전까지
+    w_readbook: 6,   // 토요일 수업 전까지
+    w_gromi_mwf: 5,  // 월·수·금 중 1회
+    w_gromi_tts: 6   // 화·목·토 중 1회
+  };
 
   const WEEKLY_SCHEDULE = [
     {
@@ -943,12 +1000,38 @@ html, body {
     });
   }
 
-  function getTodayKey() {
-    const d = new Date();
+  function formatDateKey(d) {
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
+  }
+
+  function getTodayKey() {
+    return formatDateKey(new Date());
+  }
+
+  // 월=1 ... 일=7 (JS getDay()는 일요일이 0)
+  function getWeekdayNumber(d) {
+    return d.getDay() === 0 ? 7 : d.getDay();
+  }
+
+  function isWeeklyOverdue(m, date) {
+    const deadline = m && WEEKLY_DEADLINES[m.id];
+    if (!deadline) return false;
+    return getWeekdayNumber(date || new Date()) > deadline;
+  }
+
+  function getWeekStartDate(date) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const dow = d.getDay();
+    d.setDate(d.getDate() + (dow === 0 ? -6 : 1 - dow));
+    return d;
+  }
+
+  function formatShortDateLabel(d) {
+    const days = ["일", "월", "화", "수", "목", "금", "토"];
+    return `${d.getMonth() + 1}/${d.getDate()}(${days[d.getDay()]})`;
   }
 
   function getWeekKeyForDate(d) {
@@ -1065,18 +1148,101 @@ html, body {
     toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
   }
 
-  function toggleMission(m) {
-    const pKey = m.type === "daily" ? `d_${getTodayKey()}` : `w_${getWeekKey()}`;
+  // 방금(이번 세션에서) 체크한 밀린 항목: 바로 사라지지 않고 완료 상태로 보여서 실수로 눌렀을 때 취소할 수 있게 한다.
+  const JUST_CHECKED_OVERDUE_KEY = "taeo_overdue_checked_session";
+
+  function getJustCheckedOverdueSet() {
+    try {
+      const raw = sessionStorage.getItem(JUST_CHECKED_OVERDUE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch { return new Set(); }
+  }
+
+  function saveJustCheckedOverdueSet(set) {
+    try {
+      sessionStorage.setItem(JUST_CHECKED_OVERDUE_KEY, JSON.stringify(Array.from(set)));
+    } catch {}
+  }
+
+  function rememberJustCheckedOverdue(periodKey, id) {
+    const set = getJustCheckedOverdueSet();
+    set.add(`${periodKey}_${id}`);
+    saveJustCheckedOverdueSet(set);
+  }
+
+  function forgetJustCheckedOverdue(periodKey, id) {
+    const set = getJustCheckedOverdueSet();
+    set.delete(`${periodKey}_${id}`);
+    saveJustCheckedOverdueSet(set);
+  }
+
+  // 이번 주 월요일 ~ 어제까지의 날짜를 순회하며, 그 요일에 배정된 일일 미션 중 완료되지 않은 항목을 모은다.
+  // (방금 이 세션에서 체크한 밀린 항목은 완료 상태로 계속 보여 준다.)
+  function getOverdueDailyItems(missions) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const monday = getWeekStartDate(now);
+    const justChecked = getJustCheckedOverdueSet();
+    const dates = [];
+    for (let d = new Date(monday); d < today; d.setDate(d.getDate() + 1)) {
+      dates.push(new Date(d));
+    }
+    const items = [];
+    dates.reverse().forEach(d => {
+      const dateKey = formatDateKey(d);
+      const periodKey = `d_${dateKey}`;
+      const dow = d.getDay();
+      missions.forEach(m => {
+        if (!m || m.type !== "daily") return;
+        if (m.days && !m.days.includes(dow)) return;
+        const done = isDone(periodKey, m.id);
+        if (done && !justChecked.has(`${periodKey}_${m.id}`)) return;
+        items.push({
+          mission: m,
+          periodKey,
+          dateKey,
+          done,
+          subLabel: `${formatShortDateLabel(d)} · ${m.dayLabel || "매일"}`
+        });
+      });
+    });
+    return items;
+  }
+
+  function toggleMission(m, ctx) {
+    const todayKey = getTodayKey();
+    const pKey = ctx && ctx.periodKey
+      ? ctx.periodKey
+      : (m.type === "daily" ? `d_${todayKey}` : `w_${getWeekKey()}`);
+    const isOverdueDaily = m.type === "daily" && pKey !== `d_${todayKey}`;
+    const isOverdueWeekly = m.type === "weekly" && isWeeklyOverdue(m, new Date());
+    const reward = (isOverdueDaily || isOverdueWeekly) ? 0 : m.reward;
+    const paidKey = `paid_${pKey}_${m.id}`;
     const wasDone = isDone(pKey, m.id);
     let balance = getInt("taeo_balance", 0);
     if (wasDone) {
+      const paidRaw = localStorage.getItem(paidKey);
+      const paidNum = parseInt(paidRaw, 10);
+      // paid 기록이 있으면 실제 적립된 금액만 되돌리고, 없는 예전 완료 항목은 m.reward로 되돌린다.
+      const refund = paidRaw !== null && Number.isFinite(paidNum) ? paidNum : m.reward;
       setDone(pKey, m.id, false);
-      balance = Math.max(0, balance - m.reward);
-      showToast(`체크 취소 (${m.reward.toLocaleString()}원)`);
+      localStorage.removeItem(paidKey);
+      balance = Math.max(0, balance - refund);
+      if (isOverdueDaily) forgetJustCheckedOverdue(pKey, m.id);
+      showToast(refund > 0 ? `체크 취소 (${refund.toLocaleString()}원)` : "체크 취소 (0원)");
     } else {
       setDone(pKey, m.id, true);
-      balance += m.reward;
-      showToast(`멋져요! +${m.reward.toLocaleString()}원 적립 🎉`);
+      localStorage.setItem(paidKey, String(reward));
+      balance += reward;
+      if (isOverdueDaily) {
+        rememberJustCheckedOverdue(pKey, m.id);
+        showToast("밀린 할 일 완료! (적립 없음)");
+      } else if (isOverdueWeekly) {
+        showToast("기한 지난 미션 완료! (적립 없음)");
+      } else {
+        showToast(`멋져요! +${reward.toLocaleString()}원 적립 🎉`);
+      }
     }
     localStorage.setItem("taeo_balance", String(balance));
     render();
@@ -1145,18 +1311,46 @@ html, body {
     dailyMissions.forEach(m => {
       const done = isDone(dKey, m.id);
       if (done) dDoneCount++;
-      dailyListEl.appendChild(makeMissionBtn(m, done));
+      dailyListEl.appendChild(makeMissionBtn(m, done, {
+        periodKey: dKey,
+        reward: m.reward,
+        overdue: false,
+        overdueLabel: ""
+      }));
     });
 
     let wDoneCount = 0;
     weeklyMissions.forEach(m => {
       const done = isDone(wKey, m.id);
+      const overdue = isWeeklyOverdue(m, new Date());
       if (done) wDoneCount++;
-      weeklyListEl.appendChild(makeMissionBtn(m, done));
+      weeklyListEl.appendChild(makeMissionBtn(m, done, {
+        periodKey: wKey,
+        reward: overdue ? 0 : m.reward,
+        overdue,
+        overdueLabel: "기한 지남"
+      }));
     });
 
     document.getElementById("dailyCountBadge").textContent = `${dDoneCount} / ${dailyMissions.length}`;
     document.getElementById("weeklyCountBadge").textContent = `${wDoneCount} / ${weeklyMissions.length}`;
+
+    // 📌 밀린 할 일 (이번 주 월요일 ~ 어제, 체크해도 0원)
+    const overdueItems = getOverdueDailyItems(missions);
+    const overdueListEl = document.getElementById("overdueList");
+    const overdueCard = document.getElementById("overdueCard");
+    overdueListEl.innerHTML = "";
+    overdueCard.hidden = overdueItems.length === 0;
+    document.getElementById("overdueCountBadge").textContent = `${overdueItems.length}개`;
+    overdueItems.forEach(item => {
+      overdueListEl.appendChild(makeMissionBtn(item.mission, item.done, {
+        periodKey: item.periodKey,
+        reward: 0,
+        overdue: true,
+        overdueLabel: "밀림",
+        subLabel: item.subLabel
+      }));
+    });
 
     const balance = getInt("taeo_balance", 0);
     const totalEarned = getInt("taeo_total_earned", 0);
@@ -1178,11 +1372,38 @@ html, body {
     if (balance < GOAL) document.getElementById("claimConfirm").hidden = true;
   }
 
-  function makeMissionBtn(m, done) {
+  function makeMissionBtn(m, done, ctx) {
+    const c = ctx || {};
+    const pKey = c.periodKey || (m.type === "daily" ? `d_${getTodayKey()}` : `w_${getWeekKey()}`);
+    const overdue = Boolean(c.overdue);
+    const overdueLabel = c.overdueLabel || (m.type === "weekly" ? "기한 지남" : "밀림");
+    const fallbackReward = typeof c.reward === "number" ? c.reward : m.reward;
+
+    let badgeText;
+    let isZero = false;
+    if (done) {
+      const paidRaw = localStorage.getItem(`paid_${pKey}_${m.id}`);
+      const paidNum = parseInt(paidRaw, 10);
+      const paid = paidRaw !== null && Number.isFinite(paidNum) ? paidNum : fallbackReward;
+      if (paid > 0) {
+        badgeText = `+${paid.toLocaleString()}원`;
+      } else {
+        badgeText = overdue ? `${overdueLabel} · 0원` : "+0원";
+        isZero = true;
+      }
+    } else if (overdue) {
+      badgeText = `${overdueLabel} · 0원`;
+      isZero = true;
+    } else {
+      badgeText = `+${fallbackReward.toLocaleString()}원`;
+    }
+
+    const subText = c.subLabel !== undefined ? c.subLabel : (m.dayLabel || "");
+
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `mission-item${done ? " done" : ""}`;
-    const subTag = m.dayLabel ? `<div style="font-size:13px; color:var(--muted); font-weight:700; margin-top:2px;">${m.dayLabel}</div>` : "";
+    const subTag = subText ? `<div class="m-sub">${subText}</div>` : "";
     btn.innerHTML = `
       <span class="m-check">${done ? "✓" : ""}</span>
       <span class="m-icon">${m.icon || "⭐"}</span>
@@ -1190,9 +1411,9 @@ html, body {
         <div class="m-name">${m.title}</div>
         ${subTag}
       </span>
-      <span class="m-reward">+${m.reward.toLocaleString()}원</span>
+      <span class="m-reward${isZero ? " zero" : ""}">${badgeText}</span>
     `;
-    btn.onclick = () => toggleMission(m);
+    btn.onclick = () => toggleMission(m, c);
     return btn;
   }
 
